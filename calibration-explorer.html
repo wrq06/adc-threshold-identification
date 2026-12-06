@@ -1,0 +1,117 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADC 偏置校准实验设计</title>
+<style>
+:root{font-family:system-ui,"Noto Sans CJK SC",sans-serif;color:#19353b;background:#f3f6f4;--ink:#163e50;--teal:#006d63;--ochre:#925008}*{box-sizing:border-box}body{margin:auto;max-width:1020px;padding:32px 20px}header{border-bottom:1px solid #bdccc7;padding-bottom:18px}h1{font-size:clamp(25px,4vw,38px);margin:0 0 9px}h2{font-size:19px;margin:0 0 14px}p{margin:8px 0;line-height:1.6}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}section{background:white;border:1px solid #d6e1dc;border-radius:9px;padding:20px;margin:16px 0}.inputs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}label{display:block;font-size:14px;color:#365456}input,select{width:100%;margin-top:5px;border:1px solid #97aaa5;padding:8px;background:white;border-radius:4px;color:var(--ink);font:inherit}button{border:1px solid #a9bbb5;border-radius:5px;background:white;color:#27474a;padding:7px 12px;cursor:pointer;font:inherit}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #b05a00}button:disabled{cursor:default}.ruler{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:7px;margin:17px 0}.mark{aspect-ratio:1.5;padding:0;font:600 14px ui-monospace,monospace}.mark.precise{background:var(--ink);color:white;border-color:var(--ink)}.mark.ordinary{background:#d5eee7;color:var(--teal);border-color:#589c8e}.mark.dropped{color:#924c39;border:1px dashed #ae8579;background:#fcf3ed;text-decoration:line-through}.mark.unused{color:#84918d;background:#f1f3f2;border-color:transparent}.big{color:var(--teal);font-size:32px;font-weight:650;display:block}.small{color:#496164;font-size:14px}.path{font-size:18px;letter-spacing:.03em}.legend{display:flex;gap:13px;flex-wrap:wrap;font-size:13px}.legend span:before{content:' ';display:inline-block;width:11px;height:11px;background:#163e50;margin-right:5px}.legend .o:before{background:#93cbbc}.legend .n:before{background:#e5eae8}.legend .x:before{background:#d4b1a2}footer{color:#4e6260;font-size:13px;padding-bottom:16px}button#reset{margin-top:5px}#msg{color:#963a24}.stat{margin:0}.layout{display:flex;align-items:baseline;justify-content:space-between;gap:12px}@media(max-width:630px){.inputs,.grid{grid-template-columns:1fr 1fr}.ruler{grid-template-columns:repeat(auto-fill,minmax(36px,1fr))}section{padding:14px}.big{font-size:26px}}
+.compare{display:grid;gap:10px;margin-top:15px}.compare label{display:grid;grid-template-columns:10em 8em 1fr;align-items:center}.compare strong{color:var(--teal)}meter{width:100%;height:18px;accent-color:var(--teal)}@media(max-width:630px){.compare label{grid-template-columns:1fr 1fr}.compare meter{grid-column:1/3}}</style>
+<header><h1>ADC 偏置校准实验设计</h1><p>选一个已验证的测量方案，查看参考电压与普通采集如何共同约束两个 ADC 转换阈值的间距。</p></header>
+<section><div class="inputs">
+<label>偏置 DAC 跨度<select id="span"><option value="32">32 刻度 · 33 档</option><option value="50">50 刻度 · 51 档</option><option value="72">72 刻度 · 73 档</option><option value="98">98 刻度 · 99 档</option></select></label>
+<label>精校档 / 总采集档<select id="schedule"></select></label>
+<label>普通档误差半径 η（刻度）<input id="eta" type="number" min="0" max=".24999" step=".01" value=".20"></label>
+<label>精校档误差半径 σ（刻度）<input id="sig" type="number" min="0" max=".24999" step=".01" value="0"></label></div><p class="small">误差在每档固定，允许范围为 0 ≤ σ ≤ η &lt; 0.25。每个数字都是偏置 DAC 的名义刻度。</p><p id="msg" role="alert"></p></section>
+<section><div class="layout"><h2>采集位置</h2><button id="reset">恢复本方案</button></div><div class="legend"><span>精校档</span><span class="o">普通档，可点击模拟丢失</span><span class="n">未使用</span><span class="x">已丢失，再次点击恢复</span></div>
+<div class="ruler" id="ruler" aria-label="偏置档位"></div></section>
+<div class="grid"><section class="stat" aria-live="polite"><h2>最坏间距误差半径</h2><strong id="radius" class="big"></strong><p class="small" id="worst"></p></section><section class="stat"><h2>档位数</h2><strong id="counts" class="big"></strong><p class="small">精校档 / 当前参与采集的档位。总体半径描述理想无限样本情形，有限计数还会产生抽样不确定性。</p></section></div>
+<section><h2>检查一个间距刻度</h2><label>名义间距 <output id="lagNum"></output><input id="lag" type="range" min="1" max="31" value="15"></label><p id="path" class="path"></p><p id="explain" class="small"></p></section>
+<section><h2>当所有偏置都已校准，输入形状能改善多少？</h2>
+<p class="small">此图使用全部等距档和总体概率。κ 限制输入电压概率密度随电压的相对变化率，h 是一个偏置刻度。</p>
+<label>每刻度的对数密度变化上界 κh ＝ <output id="shapeLabel"></output>
+<input type="range" id="shapeCap" min="0" max="8" value="1" step="0.01"></label>
+<div class="compare"><label>已标定变化率<strong id="shapeValue"></strong><meter id="shapeBar" min="0" max="0.5"></meter></label>
+<label>只有定性形状约束<strong>0.5 刻度</strong><meter value=".5" min="0" max=".5"></meter></label></div></section>
+<footer>Wang, Ruiqi · Xi’an Jiaotong-Liverpool University · 2026。适用于固定偏置、共同未知严格递增输入分布、双阈值和全部可行误差盒。此页面仅使用本地计算。</footer>
+<script>
+'use strict';
+const layouts={
+32:[
+[[0,1,4,5,22,24,30,32],[0,1,4,5,8,11,12,13,15,16,17,18,22,24,30,32]],
+[[0,1,3,5,14,24,25,31,32],[0,1,3,5,12,14,16,24,25,31,32]],
+[[0,1,2,3,4,5,12,19,26,32],[0,1,2,3,4,5,12,19,26,32]]],
+50:[
+[[0,1,2,3,4,30,35,40,45,50],[0,1,2,3,4,7,10,12,14,16,18,21,22,23,24,25,26,27,28,30,34,35,40,42,45,50]],
+[[0,2,4,6,30,33,36,41,42,49,50],[0,2,4,6,18,21,25,27,28,30,33,36,40,41,42,49,50]],
+[[0,1,2,3,23,28,32,36,40,44,47,50],[0,1,2,3,23,28,32,36,40,44,47,50]]],
+72:[
+[[0,1,2,6,7,8,45,48,57,60,69,72],[0,1,2,6,7,8,12,16,18,19,20,23,25,28,29,30,31,32,34,35,36,37,38,39,40,45,48,54,57,60,69,72]],
+[[0,1,4,5,8,9,41,47,53,59,61,70,72],[0,1,4,5,8,9,23,25,26,29,31,32,33,35,38,41,47,51,53,59,61,70,72]],
+[[0,1,2,3,31,40,45,49,53,57,61,65,69,72],[0,1,2,3,31,36,37,40,45,49,53,55,57,61,65,69,72]],
+[[0,1,3,5,9,16,20,24,38,42,60,63,69,70,72],[0,1,3,5,9,16,20,24,38,42,60,63,69,70,72]]
+],
+98:[
+[[0,1,2,3,4,5,6,56,63,70,77,84,91,98],[0,1,2,3,4,5,6,14,15,16,17,22,23,24,25,26,27,29,30,32,33,36,37,38,39,40,41,43,44,45,46,47,48,49,50,51,52,54,56,59,62,63,68,70,74,77,84,91,98]],
+[[0,2,4,6,8,10,56,61,66,73,76,85,88,97,98],[0,2,4,6,8,10,20,33,34,36,38,41,42,44,45,48,49,51,53,56,61,62,66,72,73,76,77,85,88,97,98]],
+[[0,1,2,3,4,5,45,52,59,65,71,77,83,88,93,98],[0,1,2,3,4,5,35,36,40,45,52,59,65,68,71,77,83,85,88,93,98]],
+[[0,1,2,8,15,16,26,36,46,56,66,76,86,89,93,95,98],[0,1,2,8,15,16,26,36,46,56,66,76,86,89,93,95,98]]
+]};
+function profile(m,precise,acquired,ordinaryRadius,preciseRadius) {
+ const refs=new Set(precise), used=new Set(acquired), radii=j=>refs.has(j)?preciseRadius:ordinaryRadius;
+ const steps=[{q:0,b:0,path:[]}];
+ for(let q=1;q<=m;q++) {
+  let b=Infinity,path=[];
+  for(const i of acquired) {
+   for(let j=i+q;used.has(j);j+=q) {
+    const length=(j-i)/q, drift=(radii(i)+radii(j))/length;
+    if(drift<b || (drift===b && length+1<path.length)) {
+     b=drift;path=Array.from({length:length+1},(_,n)=>i+n*q);
+    }
+   }
+  }
+  if(Number.isFinite(b))steps.push({q,b,path});
+ }
+ let width=0,cell=[];
+ for(let n=1;n<steps.length;n++) {
+  const a=steps[n-1],b=steps[n],lo=Math.max(0,a.q-a.b),hi=Math.min(m,b.q+b.b);
+  if(hi-lo>width){width=hi-lo;cell=[lo,hi];}
+ }
+ return {radius:width/2,cell,steps};
+}
+const get=id=>document.getElementById(id);
+const dropped=new Set();
+const fmt=x=>Number(x.toFixed(6)).toString();
+function render(){
+ const m=Number(get('span').value), design=layouts[m][Number(get('schedule').value)];
+ const [pins,menu]=design, active=menu.filter(j=>!dropped.has(j));
+ const eta=get('eta').valueAsNumber, sigma=get('sig').valueAsNumber;
+ const valid=Number.isFinite(eta)&&Number.isFinite(sigma)&&sigma>=0&&sigma<=eta&&eta<.25;
+ get('msg').textContent=valid?'':'请将误差设置在 0 ≤ σ ≤ η < 0.25 范围内。';
+ const ruler=get('ruler');ruler.replaceChildren();
+ for(let j=0;j<=m;j++){
+  const b=document.createElement('button');const type=pins.includes(j)?'precise':!menu.includes(j)?'unused':dropped.has(j)?'dropped':'ordinary';
+  b.className='mark '+type;b.textContent=j;b.disabled=type==='precise'||type==='unused';
+  const labels={precise:'精校',unused:'未用',dropped:'丢失',ordinary:'普通'};
+  b.setAttribute('aria-label',j+' 刻度，'+labels[type]);if(!b.disabled)b.setAttribute('aria-pressed',String(type==='dropped'));
+  b.onclick=()=>{if(dropped.has(j))dropped.delete(j);else dropped.add(j);render();};ruler.appendChild(b);
+ }
+ get('counts').textContent=pins.length+' / '+active.length;
+ const lag=Number(get('lag').value);get('lagNum').textContent=lag+' 刻度';
+ if(!valid){for(const id of ['radius','worst','path','explain'])get(id).textContent='';return;}
+ const result=profile(m,pins,active,eta,sigma);
+ get('radius').textContent=fmt(result.radius)+' 刻度';
+ get('worst').textContent='一个达到最大宽度的可辨识区间，其端点或端点极限为 '+fmt(result.cell[0])+' 与 '+fmt(result.cell[1])+' 刻度。';
+ const item=result.steps.find(x=>x.q===lag);
+ get('path').textContent=item?item.path.join(' → '):'现有档位未形成这个步长的比较。';
+ get('explain').textContent=item?'这条等步长路径给出的平均偏置误差上界为 '+fmt(item.b)+' 刻度。中间档的偏置误差沿路径相消，剩余不确定性来自两端。':'缺少这个差值会使相邻可辨识区间合并。';
+}
+function updateMenu(){
+ dropped.clear();const m=Number(get('span').value),s=get('schedule');s.replaceChildren();
+ for(const [i,[p,t]] of layouts[m].entries()){const o=document.createElement('option');o.value=i;o.textContent=p.length+' / '+t.length;s.appendChild(o);}
+ s.value='1';get('lag').max=m-1;get('lag').value=15;render();
+}
+get('span').onchange=updateMenu;get('schedule').onchange=()=>{dropped.clear();render();};
+for(const id of ['eta','sig','lag'])get(id).oninput=render;
+function showShape(){
+ const cap=get('shapeCap').valueAsNumber;
+ let radius=0;
+ if(cap>0){
+  const v=cap/2, H=Math.exp(v), u=2*Math.sin(Math.asin(Math.tanh(v))/3);
+  const sechSquared=u*(2+u)/((1+u)**2*(-Math.expm1(-2*v)));
+  const t=Math.acosh(1/Math.sqrt(sechSquared)), a=Math.sinh(t);
+  radius=(Math.asinh(H*a)+Math.asinh(a/H)-2*t)/cap;
+ }
+ get('shapeLabel').textContent=fmt(cap);
+ get('shapeValue').textContent=fmt(radius)+' 刻度';
+ get('shapeBar').value=radius;
+}
+get('shapeCap').oninput=showShape;showShape();
+get('reset').onclick=()=>{dropped.clear();render();};updateMenu();
+</script></html>

@@ -6,6 +6,16 @@
 
 How precisely can an ADC transition spacing be measured when the stimulus distribution is unknown and the offset DAC is imperfect? This AI-assisted research note gives mathematical guarantees, reference implementations and synthetic experiments. External review and hardware validation are pending.
 
+## Precision references, stimulus shape and resolution
+
+The [calibration manuscript](anchor-calibration.pdf) proves the exact cost of treating some DC settings as precision references. On a 33-setting DAC with three previously trimmed voltages, 20 predetermined meter readings and one reading selected after the histograms give the same single-device worst-case half-tick accuracy. The [stimulus-shape manuscript](stimulus-shape.pdf) gives a tight population formula for a source with a calibrated log-density slope. For a log-concave source with a calibrated density floor on a fixed physical span V, the population radius has order V/M² and reaching it at high confidence costs order M⁴ log(1/α) fresh conversions.
+
+The [drift and finite-conversion supplement](voltage-drift.pdf) proves the joint dependence on grid resolution, bounded setting-dependent input-voltage distortion, and the total number of fresh conversions. See the figure on its first page for the three precision regimes.
+
+[中文结果与未解决问题](RESULTS.zh.md) · [Source, proof supplements, code and data](anchor-study-reproduction.zip) · [Interactive layout explorer (download to run offline)](calibration-explorer.html) · [Bench protocol](BENCH-PROTOCOL.zh.md)
+
+The archive contains the sources of all three papers, exact designs through span 98, finite-sample measurement examples, independent validators and published-data diagnostics. From the extracted directory run `python replay.py` or `python replay.py --audit`. The field data serve as an assumption check. Independent silicon validation and peer review remain pending.
+
 ## Main results
 
 | Acquisition assumptions | What follows |

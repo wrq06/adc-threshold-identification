@@ -32,8 +32,7 @@ Choosing $\Delta$ just above $2r$ whenever $2r<L/8$ gives the stated lower bound
 
 **Scope.** For a fixed design of $m$ settings, put $N=mn$. Under the intersection of the two lower-bound regimes, the geometric floor and statistical term give the rate $\max\{G,\min(L,\sqrt{\log(1/\alpha)}/(\rho\sqrt N))\}$ up to constants depending on $m$ (for example $\alpha\le1/8$). With a growing number of offsets the derived upper and lower bounds leave a factor of order $\sqrt{m\log(m/\alpha)/\log(1/\alpha)}$ in the statistical term. The population lower bound concerns the specified fixed design; it need not hold for an adaptive test allowed to program additional offsets. The information lower bound does hold for those tests.
 
-The [exact rational implementation and worked histogram example](SHARP.md) include the density constraints, chamber cut points, physical endpoints and open probability tails.
+The [exact implementation](sharp.py) and [worked finite-histogram example](finite_example.py) include the density constraints, chamber cut points, physical endpoints and open probability tails.
 
-For adaptive repetitions at the same fixed menu, the [adaptive allocation theorem](ADAPTIVE.md) removes the dependence on the number of offsets from the statistical rate and matches the information lower bound up to universal constants in its regime.
+For adaptive repetitions at the same fixed menu, the [adaptive allocation theorem](adaptive-budget.md) removes the dependence on the number of offsets from the statistical rate and matches the information lower bound up to universal constants in its regime.
 
-For the separate result on adaptive allocation, see [the fixed-menu budget theorem](adaptive-budget.md).
