@@ -1,0 +1,17 @@
+# Repeating the same unknown input across offset settings
+
+Retaining the identity of each held input changes what can be inferred. Independent histograms can be obtained by discarding this identity. The converse reconstruction generally fails. The following is a candidate ADC test protocol under explicit acquisition assumptions.
+
+Choose the offset schedule, threshold pairs and M tested comparisons before collecting data. In cycle r present the same latent voltage X_r to both observations in a comparison, adding nominal shifts u,v and bounded errors |e|≤η. The errors may vary by cycle and setting, including systematic offset and bounded hold drift. X_r are iid across cycles. Comparisons may share cycles, settings and thresholds. Each comparison has N cycles. A device with unbounded decision noise or input-dependent switching memory needs an additional model.
+
+Let g=T_h−T_i, d=v−u, and A=1[X_r+u+e_u<T_i], B=1[X_r+v+e_v<T_h]. A positive witness is B=1,A=0. A negative witness is A=1,B=0.
+
+1. A positive witness implies g>d−2η, and a negative witness implies g<d+2η. These deterministic implications require neither a stimulus density nor independence. Intersect the constraints over the observed witnesses.
+2. Suppose the latent distribution has density at least ρ throughout the possible comparison intervals (or satisfies the corresponding lower bound on interval probability). If g>d+2η, every X_r between T_i−u+η and T_h−v−η yields a positive witness irrespective of either error. This interval has probability at least ρ(g−d−2η). The probability of zero positive witnesses is at most (1−ρ(g−d−2η))^N. Exchange the thresholds for the opposite direction.
+3. At familywise error α, put a=[1−(α/(2M))^(1/N)]/ρ. When no positive witness occurs, add the upper bound g≤d+2η+a. When no negative witness occurs, add the lower bound g≥d−2η−a. Intersect these with the observed witness constraints and any known physical limits. A union bound proves simultaneous coverage ≥1−α across all M comparisons, with no independence requirement between comparisons. An empty intersection flags an incompatible outcome and should be reported. The implementation takes the closure at strict endpoints.
+
+The one-sided no-witness allowance a scales as log(2M/α)/(ρN) at fixed M and α. This rate describes a probability-of-missing-a-discordance bound. It is distinct from the total uncertainty in g, which can still include the shift-grid spacing and bounded repeatability error. It does not assert a general minimax improvement over all independent-histogram estimators. For η=0 a single observed discordance determines the sign of g−d; absent pair identification, the analogous decision compares estimated marginal probabilities.
+
+An implementation would require a repeatable source or sample-and-hold across the two conversions and a separately justified worst-case η. Independent draws with the same distribution do not meet the paired protocol. The lower-density constant is an external assumption for the absent-witness bounds; it cannot be freely inferred from the test histogram.
+
+Run python paired/check.py from the project root. The experiment is synthetic; it also checks each bound on a discretized test with adversarial bounded errors. The DKW comparator uses only signs of separated marginal bands; stronger marginal methods are discussed in the other notes. No bench measurement or architectural area/timing claim is made.
