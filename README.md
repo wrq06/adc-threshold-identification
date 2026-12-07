@@ -6,6 +6,10 @@
 
 How precisely can an ADC transition spacing be measured when the stimulus distribution is unknown and the offset DAC is imperfect? This AI-assisted research note gives mathematical guarantees, reference implementations and synthetic experiments. External review and hardware validation are pending.
 
+## Optimal numbers of precision voltages
+
+The [paper](precision-voltage-budget.pdf) proves a fourth-power law for the number of predetermined, precisely calibrated DAC settings and constructs an acquisition protocol. In the 95% example with a 1 V span, 26 precise settings suffice to guarantee a 1 mV error radius in at most 1,478,839,027 fresh conversions. The worked budgets concern one threshold spacing and require independent physical voltage and source-coverage calibration. [Chinese guide and figures](PRECISION.zh.md) · [Reproduction package](precision-budget-reproduction.zip)
+
 ## Precision references, stimulus shape and resolution
 
 The [calibration manuscript](anchor-calibration.pdf) proves the exact cost of treating some DC settings as precision references. On a 33-setting DAC with three previously trimmed voltages, 20 predetermined meter readings and one reading selected after the histograms give the same single-device worst-case half-tick accuracy. The [stimulus-shape manuscript](stimulus-shape.pdf) gives a tight population formula for a source with a calibrated log-density slope. For a log-concave source with a calibrated density floor on a fixed physical span V, the population radius has order V/M² and reaching it at high confidence costs order M⁴ log(1/α) fresh conversions.

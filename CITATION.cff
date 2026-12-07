@@ -6,5 +6,5 @@ authors:
     given-names: Ruiqi
     affiliation: "Xi’an Jiaotong-Liverpool University"
 date-released: 2026-12-07
-version: "0.2"
+version: "0.3"
 url: "https://github.com/wrq06/adc-threshold-identification"
